@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fsociety</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&family=Press+Start+2P&display=swap');
+
+:root {
+  --g: #00ff41;
+  --r: #ff003c;
+  --b: #00e5ff;
+  --bg: #000;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--g);
+  font-family: 'Share Tech Mono', monospace;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CURSOR ── */
+#cur {
+  width:18px; height:18px;
+  border:1px solid var(--g);
+  border-radius:50%;
+  position:fixed; pointer-events:none; z-index:9999;
+  box-shadow:0 0 8px var(--g);
+  transition:width .15s,height .15s,border-color .15s;
+}
+#cur.big { width:36px; height:36px; border-color:var(--r); }
+#cdot {
+  width:3px; height:3px; background:var(--g);
+  border-radius:50%; position:fixed; pointer-events:none; z-index:9999;
+}
+
+/* ── SCANLINES ── */
+body::before {
+  content:''; position:fixed; inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.1) 2px,rgba(0,0,0,.1) 4px);
+  pointer-events:none; z-index:1000;
+}
+
+/* ── VIGNETTE / FLICKER ── */
+body::after {
+  content:''; position:fixed; inset:0;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75) 100%);
+  pointer-events:none; z-index:999;
+  animation:flk .12s infinite;
+}
+@keyframes flk {
+  0%,100%{opacity:1} 91%{opacity:1} 92%{opacity:.75} 94%{opacity:1} 97%{opacity:.88} 98%{opacity:1}
+}
+
+/* ── MATRIX ── */
+#mx { position:fixed; inset:0; z-index:0; opacity:.13; }
+
+/* ── NOISE ── */
+.noise {
+  position:fixed; top:-50%; left:-50%; width:200%; height:200%;
+  opacity:.025; pointer-events:none; z-index:997;
+  animation:ns .18s steps(1) infinite;
+}
+@keyframes ns {
+  0%{transform:translate(0,0)} 20%{transform:translate(-1%,2%)}
+  40%{transform:translate(2%,-1%)} 60%{transform:translate(-2%,2%)}
+  80%{transform:translate(1%,-2%)} 100%{transform:translate(0,0)}
+}
+
+/* ── GLITCH BARS ── */
+.gb {
+  position:fixed; left:0; width:100%; height:2px;
+  background:var(--g); opacity:0; z-index:998;
+  animation:gbar 7s infinite;
+}
+.gb:nth-child(2){animation-delay:2.3s}
+.gb:nth-child(3){animation-delay:5.1s}
+@keyframes gbar {
+  0%,94%,100%{opacity:0;top:0}
+  95%{opacity:1;top:33%;height:3px;background:var(--r)}
+  96%{opacity:.5;top:67%;height:1px;background:var(--b)}
+  97%{opacity:1;top:12%;height:4px;background:var(--g)}
+  98%{opacity:0}
+}
+
+/* ══════════════════════════════
+   INTRO
+══════════════════════════════ */
+#intro {
+  position:fixed; inset:0; background:#000;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  z-index:500; transition:opacity 1.2s ease;
+}
+#intro.out { opacity:0; pointer-events:none; }
+
+#introCanvas {
+  position:absolute; inset:0;
+  width:100%; height:100%;
+}
+
+.skip-hint {
+  position:fixed; bottom:2rem; left:50%; transform:translateX(-50%);
+  font-size:.65rem; color:rgba(0,255,65,.3);
+  letter-spacing:.3em; animation:blink 2s step-end infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+/* ══════════════════════════════
+   MAIN
+══════════════════════════════ */
+#main {
+  position:relative; z-index:10;
+  min-height:100vh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:2rem 1rem 5rem;
+  opacity:0; transition:opacity 1s ease .3s;
+}
+#main.vis { opacity:1; }
+
+/* ── GLITCH TITLE ── */
+.gt-wrap { text-align:center; margin-bottom:2.5rem; }
+
+.gt {
+  font-family:'VT323',monospace;
+  font-size:clamp(5rem,14vw,11rem);
+  color:var(--g);
+  position:relative;
+  display:inline-block;
+  animation:gmain 4s infinite;
+  letter-spacing:.08em;
+  line-height:1;
+}
+.gt::before,.gt::after {
+  content:attr(data-text);
+  position:absolute; top:0; left:0; width:100%;
+}
+.gt::before {
+  color:var(--r); z-index:-1;
+  animation:gbef 4s infinite;
+  clip-path:polygon(0 0,100% 0,100% 40%,0 40%);
+}
+.gt::after {
+  color:var(--b); z-index:-1;
+  animation:gaft 4s infinite;
+  clip-path:polygon(0 60%,100% 60%,100% 100%,0 100%);
+}
+@keyframes gmain {
+  0%,88%,100%{transform:none;filter:none}
+  89%{transform:skewX(6deg)}
+  90%{transform:skewX(-6deg);filter:hue-rotate(90deg)}
+  91%{transform:skewX(2deg) scaleY(.98)}
+  92%{transform:none;filter:none}
+  93%{transform:translateX(4px)}
+  94%{transform:none}
+}
+@keyframes gbef {
+  0%,88%,100%{transform:none;opacity:0}
+  89%{transform:translate(-5px,2px);opacity:.9}
+  90%{transform:translate(5px,-2px);opacity:.9}
+  91%{transform:translate(-2px,4px);opacity:.6}
+  92%{opacity:0}
+}
+@keyframes gaft {
+  0%,88%,100%{transform:none;opacity:0}
+  89%{transform:translate(5px,-2px);opacity:.9}
+  90%{transform:translate(-5px,2px);opacity:.9}
+  91%{transform:translate(2px,-4px);opacity:.6}
+  92%{opacity:0}
+}
+
+.gt-sub {
+  font-size:.75rem;
+  color:rgba(0,255,65,.4);
+  letter-spacing:.5em;
+  text-transform:uppercase;
+  margin-top:-.4rem;
+  animation:blink 3s step-end infinite;
+}
+
+/* ── TERMINAL BOX ── */
+.tbox {
+  width:min(720px,93vw);
+  border:1px solid rgba(0,255,65,.4);
+  background:rgba(0,8,0,.85);
+  box-shadow:0 0 25px rgba(0,255,65,.2),inset 0 0 15px rgba(0,255,65,.04);
+  margin-bottom:1.5rem;
+}
+.tbox-hdr {
+  background:rgba(0,255,65,.12);
+  border-bottom:1px solid rgba(0,255,65,.3);
+  padding:.3rem 1rem;
+  font-size:.7rem;
+  display:flex; justify-content:space-between; align-items:center;
+  color:rgba(0,255,65,.8);
+}
+.tbox-hdr .dots span {
+  display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px;
+}
+.tbox-hdr .dots span:nth-child(1){background:#ff5f57}
+.tbox-hdr .dots span:nth-child(2){background:#febc2e}
+.tbox-hdr .dots span:nth-child(3){background:#28c840}
+.tbox-body {
+  padding:1.2rem 1.4rem;
+  font-size:.82rem;
+  line-height:1.9;
+  max-height:220px;
+  overflow-y:auto;
+  scrollbar-width:none;
+}
+.tbox-body::-webkit-scrollbar{display:none}
+
+.pr  { color:var(--r); }
+.cm  { color:var(--g); }
+.out { color:rgba(0,255,65,.6); }
+.err { color:var(--r); }
+.inf { color:var(--b); }
+.cur-bl {
+  display:inline-block; width:8px; height:1.1em;
+  background:var(--g); vertical-align:text-bottom;
+  animation:blink 1s step-end infinite;
+}
+
+/* ── PANELS ── */
+.panels {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:.9rem;
+  width:min(720px,93vw);
+  margin-bottom:1.5rem;
+}
+.panel {
+  border:1px solid rgba(0,255,65,.25);
+  padding:1.1rem;
+  background:rgba(0,8,0,.7);
+  cursor:pointer;
+  position:relative; overflow:hidden;
+  transition:all .25s;
+}
+.panel::before {
+  content:''; position:absolute; top:-100%; left:0;
+  width:100%; height:100%;
+  background:linear-gradient(transparent,rgba(0,255,65,.08));
+  transition:top .3s;
+}
+.panel:hover::before { top:0; }
+.panel:hover {
+  border-color:var(--g);
+  box-shadow:0 0 18px rgba(0,255,65,.35);
+  transform:translateY(-2px);
+}
+.panel-icon { font-size:1.4rem; margin-bottom:.4rem; display:block; }
+.panel-title { font-size:.75rem; letter-spacing:.2em; text-transform:uppercase; margin-bottom:.25rem; }
+.panel-desc { font-size:.62rem; color:rgba(0,255,65,.4); }
+
+/* ── HACK BUTTON ── */
+.hack-btn {
+  background:transparent;
+  border:1px solid var(--g);
+  color:var(--g);
+  font-family:'Share Tech Mono',monospace;
+  font-size:.78rem;
+  padding:.65rem 2.2rem;
+  cursor:pointer;
+  letter-spacing:.35em;
+  text-transform:uppercase;
+  position:relative; overflow:hidden;
+  transition:all .3s;
+  margin-bottom:1.5rem;
+}
+.hack-btn::before {
+  content:''; position:absolute; top:0; left:-100%;
+  width:100%; height:100%; background:var(--g);
+  transition:left .3s; z-index:-1;
+}
+.hack-btn:hover::before { left:0; }
+.hack-btn:hover { color:#000; box-shadow:0 0 24px var(--g); }
+.hack-btn:disabled { opacity:.5; cursor:default; }
+
+/* ── HACK TERMINAL (big interactive one) ── */
+#hack-term {
+  width:min(720px,93vw);
+  border:1px solid var(--r);
+  background:rgba(4,0,0,.92);
+  box-shadow:0 0 30px rgba(255,0,60,.25),inset 0 0 20px rgba(255,0,60,.04);
+  display:none;
+  flex-direction:column;
+  animation:termSlide .4s ease;
+  max-height:420px;
+  position:relative;
+}
+#hack-term.show { display:flex; }
+@keyframes termSlide {
+  from{opacity:0;transform:translateY(20px) scaleY(.95)}
+  to{opacity:1;transform:none}
+}
+.ht-hdr {
+  background:rgba(255,0,60,.15);
+  border-bottom:1px solid rgba(255,0,60,.4);
+  padding:.3rem 1rem;
+  font-size:.7rem;
+  display:flex; justify-content:space-between;
+  color:var(--r);
+}
+.ht-body {
+  flex:1; overflow-y:auto; padding:1rem 1.2rem;
+  font-size:.78rem; line-height:1.7;
+  scrollbar-width:thin; scrollbar-color:var(--r) transparent;
+  max-height:300px;
+}
+.ht-body::-webkit-scrollbar { width:3px; }
+.ht-body::-webkit-scrollbar-thumb { background:var(--r); }
+
+.code-line { display:block; animation:codeFade .1s ease; }
+@keyframes codeFade { from{opacity:0;transform:translateX(-4px)} to{opacity:1;transform:none} }
+
+.ht-hint {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  flex-direction:column; gap:.6rem;
+  pointer-events:none;
+}
+.ht-hint-text {
+  font-size:.8rem; letter-spacing:.35em;
+  color:rgba(255,0,60,.5); animation:blink 1.2s step-end infinite;
+}
+.ht-hint-sub { font-size:.6rem; color:rgba(255,0,60,.25); letter-spacing:.2em; }
+
+/* ── STATUS BAR ── */
+.sbar {
+  position:fixed; bottom:0; left:0; width:100%;
+  background:rgba(0,6,0,.96);
+  border-top:1px solid rgba(0,255,65,.2);
+  padding:.35rem 1rem;
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:.6rem; z-index:100;
+  gap:.5rem; flex-wrap:wrap;
+}
+.sbar span { color:rgba(0,255,65,.55); white-space:nowrap; }
+.sbar .live { color:var(--r); animation:blink 1s step-end infinite; }
+.sbar .ok { color:var(--g); }
+
+/* ── NEWS TICKER ── */
+.ticker-wrap {
+  position:fixed; top:0; left:0; width:100%;
+  background:rgba(0,6,0,.92);
+  border-bottom:1px solid rgba(0,255,65,.2);
+  padding:.3rem 0; overflow:hidden; z-index:100;
+  font-size:.62rem;
+}
+.ticker {
+  display:inline-block; white-space:nowrap;
+  animation:tick 35s linear infinite;
+  color:rgba(0,255,65,.5);
+  padding-left:100%;
+}
+@keyframes tick { from{transform:translateX(0)} to{transform:translateX(-100%)} }
+.ticker span { margin:0 3rem; }
+.ticker .hl { color:var(--r); }
+
+/* ── MODAL ── */
+.modal-ov {
+  position:fixed; inset:0; background:rgba(0,0,0,.88);
+  z-index:800; display:flex; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; transition:opacity .3s;
+}
+.modal-ov.on { opacity:1; pointer-events:all; }
+.modal {
+  border:1px solid var(--g); background:#000;
+  padding:2rem; width:min(520px,92vw);
+  box-shadow:0 0 40px rgba(0,255,65,.4);
+  position:relative; animation:mglitch .3s ease;
+}
+@keyframes mglitch {
+  0%{transform:translateX(-20px);filter:hue-rotate(90deg);opacity:0}
+  40%{transform:translateX(8px)}
+  70%{transform:translateX(-3px)}
+  100%{transform:none;filter:none;opacity:1}
+}
+.modal h2 { font-family:'VT323',monospace; font-size:2rem; margin-bottom:1rem; }
+.modal p  { font-size:.78rem; color:rgba(0,255,65,.7); line-height:1.9; margin-bottom:.7rem; }
+.modal-x {
+  position:absolute; top:.8rem; right:.8rem;
+  background:none; border:1px solid var(--g); color:var(--g);
+  cursor:pointer; padding:.15rem .45rem;
+  font-family:'Share Tech Mono',monospace; font-size:.7rem;
+}
+.modal-x:hover { background:var(--g); color:#000; }
+
+/* ── PROGRESS ── */
+.pbar-wrap { margin-top:.8rem; }
+.pbar-lbl { font-size:.67rem; display:flex; justify-content:space-between; margin-bottom:.2rem; }
+.pbar { height:5px; background:rgba(0,255,65,.12); margin-bottom:.6rem; }
+.pbar-fill { height:100%; background:var(--g); box-shadow:0 0 8px var(--g); width:0%; transition:width 1.4s ease; }
+
+/* ── CLICK RIPPLE ── */
+.ripple {
+  position:fixed; pointer-events:none;
+  border:1px solid var(--g); border-radius:50%;
+  width:6px; height:6px;
+  transform:translate(-50%,-50%);
+  animation:rip .6s ease forwards;
+  z-index:990;
+}
+@keyframes rip {
+  to{width:60px;height:60px;opacity:0;border-color:var(--r)}
+}
+
+/* ── FLOATING CHARS ── */
+.fchar {
+  position:fixed; pointer-events:none; z-index:5;
+  font-family:'VT323',monospace; font-size:.9rem;
+  color:rgba(0,255,65,.18);
+  animation:flt linear forwards;
+}
+@keyframes flt {
+  0%{opacity:.7;transform:translateY(0)}
+  100%{opacity:0;transform:translateY(-80px)}
+}
+
+/* ── KONAMI FLASH ── */
+.konami-flash {
+  position:fixed; inset:0; z-index:2000;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:#000; opacity:0; pointer-events:none;
+  transition:opacity .3s;
+}
+.konami-flash.show { opacity:1; pointer-events:all; }
+.konami-flash h1 {
+  font-family:'VT323',monospace; font-size:5rem;
+  color:var(--g); text-shadow:0 0 30px var(--g);
+  animation:gmain 1s infinite;
+}
+.konami-flash p {
+  font-size:.8rem; color:rgba(0,255,65,.6);
+  margin-top:1rem; letter-spacing:.3em;
+}
+
+/* ── GLITCH PANEL COUNTER ── */
+#glitchPanel { position:relative; }
+.glitch-badge {
+  position:absolute; top:.35rem; right:.4rem;
+  font-size:.6rem; color:var(--r);
+  animation:blink .4s step-end infinite;
+}
+.glitch-progress {
+  position:absolute; bottom:0; left:0;
+  height:2px; background:var(--r);
+  box-shadow:0 0 6px var(--r);
+  width:0%; transition:width .25s ease;
+}
+
+/* ── BSOD ── */
+#bsod {
+  position:fixed; inset:0; background:#0b48d0;
+  z-index:5000; display:none;
+  flex-direction:column; align-items:center; justify-content:center;
+  font-family:'Segoe UI',Arial,sans-serif; color:#fff;
+  text-align:center; padding:3rem 2rem;
+  cursor:default;
+}
+.bsod-sad {
+  font-size:clamp(4rem,16vw,10rem);
+  font-weight:300; line-height:1;
+  margin-bottom:1.5rem;
+}
+.bsod-main {
+  font-size:clamp(.95rem,2.2vw,1.35rem);
+  max-width:580px; margin-bottom:1.8rem; line-height:1.6;
+}
+.bsod-pct {
+  font-size:clamp(.9rem,1.8vw,1.1rem);
+  margin-bottom:2.5rem; opacity:.85;
+}
+.bsod-qr {
+  width:80px; height:80px;
+  border:4px solid rgba(255,255,255,.4);
+  display:flex; align-items:center; justify-content:center;
+  font-size:.4rem; letter-spacing:0; line-height:.9;
+  margin:0 auto 1.5rem; opacity:.6;
+  font-family:monospace; color:#fff;
+}
+.bsod-info {
+  font-size:clamp(.6rem,1.1vw,.78rem);
+  opacity:.65; line-height:1.9; max-width:520px;
+}
+.bsod-code {
+  margin-top:1rem;
+  font-size:clamp(.6rem,1.1vw,.78rem); opacity:.45;
+}
+#bsodCanvas {
+  position:absolute; inset:0;
+  display:none; pointer-events:none;
+}
+@keyframes bsodShake {
+  0%,100%{transform:none;filter:none}
+  20%{transform:translate(-5px,2px) skewX(3deg);filter:hue-rotate(20deg)}
+  40%{transform:translate(5px,-3px) skewX(-2deg);filter:brightness(1.3)}
+  60%{transform:translate(-3px,5px);filter:hue-rotate(-20deg) saturate(2)}
+  80%{transform:translate(4px,-1px) scaleX(1.01);filter:brightness(.8)}
+}
+.bsod-shaking { animation:bsodShake .08s infinite; }
+
+@media(max-width:480px){
+  .skull-line{font-size:.95rem}
+  .tbox-body{font-size:.73rem}
+  .ht-body{font-size:.7rem}
+}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cur"></div>
+<div id="cdot"></div>
+
+<!-- GLITCH BARS -->
+<div class="gb"></div><div class="gb"></div><div class="gb"></div>
+
+<!-- MATRIX -->
+<canvas id="mx"></canvas>
+
+<!-- NOISE -->
+<svg class="noise" xmlns="http://www.w3.org/2000/svg">
+  <filter id="nf"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/>
+  <feColorMatrix type="saturate" values="0"/></filter>
+  <rect width="100%" height="100%" filter="url(#nf)"/>
+</svg>
+
+<!-- NEWS TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span>&#9632; DARKNET ONLINE</span>
+    <span class="hl">&#9650; BREACH DETECTED: ECORP MAINFRAME</span>
+    <span>&#9632; TOR NODES: 247 ACTIVE</span>
+    <span class="hl">&#9650; WARNING: SURVEILLANCE SYSTEMS COMPROMISED</span>
+    <span>&#9632; ENCRYPTION: AES-256 ACTIVE</span>
+    <span class="hl">&#9650; FSOCIETY COMMUNIQUE #48 RELEASED</span>
+    <span>&#9632; ANONYMOUS P2P NETWORK: STABLE</span>
+    <span class="hl">&#9650; ROOT ACCESS GRANTED — 3 NEW NODES</span>
+    <span>&#9632; VPN CHAIN: 7 HOPS</span>
+    <span class="hl">&#9650; MEMORY LEAK EXPLOITED — KERNEL 6.1.2</span>
+    <span>&#9632; DARKNET ONLINE</span>
+  </div>
+</div>
+
+<!-- INTRO -->
+<div id="intro">
+  <canvas id="introCanvas"></canvas>
+  <div class="skip-hint">[ CLICK TO SKIP ]</div>
+</div>
+
+<!-- KONAMI FLASH -->
+<div class="konami-flash" id="konamiFlash">
+  <h1>YOU FOUND IT</h1>
+  <p>&#x2191;&#x2191;&#x2193;&#x2193;&#x2190;&#x2192;&#x2190;&#x2192; B A &mdash; KONAMI CODE ACCEPTED</p>
+  <p style="margin-top:2rem;font-size:.65rem;color:rgba(0,255,65,.3)">click anywhere to continue</p>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- TITLE -->
+  <div class="gt-wrap" style="margin-top:2.5rem;">
+    <div class="gt" data-text="fsociety" id="gt">fsociety</div>
+    <div class="gt-sub">// we are all free now //</div>
+  </div>
+
+  <!-- MAIN TERMINAL -->
+  <div class="tbox">
+    <div class="tbox-hdr">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <span>fsociety@darknet:~</span>
+      <span>&#9679; SECURE</span>
+    </div>
+    <div class="tbox-body" id="tb"></div>
+  </div>
+
+  <!-- PANELS -->
+  <div class="panels">
+    <div class="panel" onclick="openModal('manifesto')">
+      <span class="panel-icon">&#9760;</span>
+      <div class="panel-title">Manifesto</div>
+      <div class="panel-desc">Read the declaration</div>
+    </div>
+    <div class="panel" onclick="openModal('network')">
+      <span class="panel-icon">&#9729;</span>
+      <div class="panel-title">Network</div>
+      <div class="panel-desc">Global node map</div>
+    </div>
+    <div class="panel" onclick="openModal('encrypt')">
+      <span class="panel-icon">&#128274;</span>
+      <div class="panel-title">Encrypt</div>
+      <div class="panel-desc">Secure comms</div>
+    </div>
+    <div class="panel" id="glitchPanel" onclick="handleGlitchClick()">
+      <span class="panel-icon">&#9889;</span>
+      <div class="panel-title">Glitch</div>
+      <div class="panel-desc" id="glitchDesc">Break the system</div>
+      <div class="glitch-badge" id="glitchBadge" style="display:none"></div>
+      <div class="glitch-progress" id="glitchProg"></div>
+    </div>
+    <div class="panel" onclick="openModal('whoami')">
+      <span class="panel-icon">&#9632;</span>
+      <div class="panel-title">whoami</div>
+      <div class="panel-desc">Identity module</div>
+    </div>
+  </div>
+
+  <!-- HACK BUTTON -->
+  <button class="hack-btn" id="hackBtn" onclick="startHack()">[ INITIATE HACK ]</button>
+
+  <!-- INTERACTIVE HACK TERMINAL -->
+  <div id="hack-term">
+    <div class="ht-hdr">
+      <span>&#9658; EXPLOIT TERMINAL — ACCESS GRANTED</span>
+      <span id="ht-status">INJECTING...</span>
+    </div>
+    <div class="ht-body" id="htBody"></div>
+    <div class="ht-hint" id="htHint">
+      <div class="ht-hint-text">[ PRESS ANY KEY ]</div>
+      <div class="ht-hint-sub">keyboard input → exploit code</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-ov" id="modalOv" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="modal-x" onclick="closeModal()">[ X ]</button>
+    <h2 id="mTitle"></h2>
+    <p id="mBody"></p>
+    <div class="pbar-wrap" id="pWrap" style="display:none">
+      <div class="pbar-lbl"><span>ENCRYPTION</span><span id="pv1">0%</span></div>
+      <div class="pbar"><div class="pbar-fill" id="pf1"></div></div>
+      <div class="pbar-lbl"><span>ANONYMITY</span><span id="pv2">0%</span></div>
+      <div class="pbar"><div class="pbar-fill" id="pf2"></div></div>
+      <div class="pbar-lbl"><span>PENETRATION</span><span id="pv3">0%</span></div>
+      <div class="pbar"><div class="pbar-fill" id="pf3"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- BSOD -->
+<div id="bsod">
+  <canvas id="bsodCanvas"></canvas>
+  <div id="bsodContent">
+    <div class="bsod-sad">:(</div>
+    <p class="bsod-main">Your PC ran into a problem and needs to restart. We're just collecting some error info, and then we'll restart for you.</p>
+    <div class="bsod-pct" id="bsodPct">0% complete</div>
+    <div class="bsod-qr">▓▒░▓▒░▓<br>▒░▓▒░▓▒<br>░▓▒░▓▒░<br>▓▒░▓▒░▓<br>▒░▓▒░▓▒<br>░▓▒░▓▒░</div>
+    <div class="bsod-info">
+      For more information about this issue and possible fixes, visit<br>
+      <strong>https://darknet.fsociety.onion/CRITICAL_PROCESS_DIED</strong>
+    </div>
+    <div class="bsod-code">
+      Stop code: CRITICAL_PROCESS_DIED<br>
+      What failed: <span id="bsodFailed">fsociety.sys</span>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="sbar">
+  <span>TOR: <span class="ok">ACTIVE</span></span>
+  <span class="live">&#9679; LIVE</span>
+  <span>NODES: <span id="nd">247</span></span>
+  <span>IP: <span id="fip">...</span></span>
+  <span>PING: <span id="ping">...</span>ms</span>
+  <span id="clk">00:00:00</span>
+</div>
+
+<script>
+/* ═══════════════════════════════════════
+   CURSOR
+═══════════════════════════════════════ */
+const cur=document.getElementById('cur'), cdot=document.getElementById('cdot');
+document.addEventListener('mousemove',e=>{
+  cur.style.left=(e.clientX-9)+'px'; cur.style.top=(e.clientY-9)+'px';
+  cdot.style.left=(e.clientX-1.5)+'px'; cdot.style.top=(e.clientY-1.5)+'px';
+});
+document.addEventListener('mousedown',()=>cur.classList.add('big'));
+document.addEventListener('mouseup',()=>cur.classList.remove('big'));
+
+/* ═══════════════════════════════════════
+   CLICK RIPPLE
+═══════════════════════════════════════ */
+document.addEventListener('click',e=>{
+  const r=document.createElement('div');
+  r.className='ripple';
+  r.style.left=e.clientX+'px'; r.style.top=e.clientY+'px';
+  document.body.appendChild(r);
+  setTimeout(()=>r.remove(),700);
+});
+
+/* ═══════════════════════════════════════
+   MATRIX RAIN
+═══════════════════════════════════════ */
+const cv=document.getElementById('mx'), cx=cv.getContext('2d');
+function rsz(){ cv.width=innerWidth; cv.height=innerHeight; }
+rsz(); addEventListener('resize',rsz);
+const mchars='アイウエカキクケサシスセタチツテナニヌネABCDEFGHIJKLMNPQRSTUVWXYZ0123456789@#$%&*|;:<>{}[]01';
+let drops=[];
+function initDrops(){ drops=Array(Math.floor(cv.width/14)).fill(1); }
+initDrops(); addEventListener('resize',initDrops);
+setInterval(()=>{
+  cx.fillStyle='rgba(0,0,0,.06)'; cx.fillRect(0,0,cv.width,cv.height);
+  cx.font='13px monospace';
+  drops.forEach((y,i)=>{
+    const c=mchars[Math.floor(Math.random()*mchars.length)];
+    cx.fillStyle=y*13<cv.height*.08?'#fff':'#00ff41';
+    cx.fillText(c,i*14,y*13);
+    if(y*13>cv.height&&Math.random()>.975) drops[i]=0;
+    drops[i]++;
+  });
+},55);
+
+/* ═══════════════════════════════════════
+   INTRO — BINARY SKULL MATRIX (4 phases)
+═══════════════════════════════════════ */
+(function(){
+  const canvas = document.getElementById('introCanvas');
+  const ctx    = canvas.getContext('2d');
+
+  function resize(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+  resize();
+
+  /* ── skull mask drawn offscreen ── */
+  function buildMask(W, H){
+    const mc = document.createElement('canvas');
+    mc.width = W; mc.height = H;
+    const m  = mc.getContext('2d');
+    const cx = W / 2;
+    const SH = H; // skull occupies full height of grid area
+
+    m.fillStyle = '#000';
+    m.fillRect(0, 0, W, H);
+
+    // ── cranium + face silhouette ──
+    m.fillStyle = '#fff';
+    m.beginPath();
+    m.moveTo(cx - W*0.39, SH*0.47);
+    m.bezierCurveTo(cx - W*0.41, SH*0.03, cx + W*0.41, SH*0.03, cx + W*0.39, SH*0.47);
+    m.bezierCurveTo(cx + W*0.45, SH*0.61, cx + W*0.31, SH*0.73, cx + W*0.23, SH*0.77);
+    m.lineTo(cx + W*0.23, SH*0.87);
+    m.lineTo(cx - W*0.23, SH*0.87);
+    m.lineTo(cx - W*0.23, SH*0.77);
+    m.bezierCurveTo(cx - W*0.31, SH*0.73, cx - W*0.45, SH*0.61, cx - W*0.39, SH*0.47);
+    m.closePath();
+    m.fill();
+
+    // ── left eye socket ──
+    m.fillStyle = '#000';
+    m.beginPath();
+    m.ellipse(cx - W*0.155, SH*0.335, W*0.118, SH*0.115, -0.07, 0, Math.PI*2);
+    m.fill();
+
+    // ── right eye socket ──
+    m.beginPath();
+    m.ellipse(cx + W*0.155, SH*0.335, W*0.118, SH*0.115,  0.07, 0, Math.PI*2);
+    m.fill();
+
+    // ── nose cavity ──
+    m.beginPath();
+    m.moveTo(cx,          SH*0.505);
+    m.lineTo(cx - W*0.055, SH*0.615);
+    m.lineTo(cx + W*0.055, SH*0.615);
+    m.closePath();
+    m.fill();
+
+    // ── teeth gaps ──
+    const tL = cx - W*0.23, tW = W*0.46;
+    const tY = SH*0.77,     tH2 = SH*0.10;
+    for(let i = 1; i <= 8; i++) m.fillRect(tL + tW/9*i - 1.5, tY, 3, tH2);
+
+    return m.getImageData(0, 0, W, H);
+  }
+
+  let mask = null;
+  function sampleMask(x, y){
+    if(!mask) return 0.5;
+    const ix = Math.max(0, Math.min(Math.round(x), mask.width  - 1));
+    const iy = Math.max(0, Math.min(Math.round(y), mask.height - 1));
+    return mask.data[(iy * mask.width + ix) * 4] / 255;
+  }
+
+  /* ── grid config ── */
+  const COLS = 52, ROWS = 40;
+  const POOL_HI  = '1110101101101011'.split(''); // bright  — inside skull
+  const POOL_MID = '0010001100'.split('');        // medium  — skull edge
+  const POOL_LO  = '0.^00.0'.split('');           // dim     — background / holes
+
+  let chars = [], t0 = null, done = false, skipped = false;
+
+  function build(){
+    const maskW  = canvas.width;
+    const maskH  = Math.floor(canvas.height * 0.83);
+    mask  = buildMask(maskW, maskH);
+
+    chars = [];
+    const cW   = Math.floor(canvas.width / COLS);
+    const cH   = Math.floor(maskH / ROWS);
+    const offX = Math.floor((canvas.width - cW * COLS) / 2);
+    const offY = Math.floor(canvas.height * 0.01);
+
+    for(let r = 0; r < ROWS; r++){
+      for(let c = 0; c < COLS; c++){
+        const tx  = offX + c * cW + cW * 0.5;
+        const ty  = offY + r * cH + cH * 0.5;
+        const bri = sampleMask(tx, ty - offY); // sample relative to mask
+
+        let pool;
+        if(bri > 0.65)      pool = POOL_HI;
+        else if(bri > 0.25) pool = POOL_MID;
+        else                pool = POOL_LO;
+
+        chars.push({
+          sx: Math.random() * canvas.width,
+          sy: Math.random() * canvas.height,
+          tx, ty, bri, pool,
+          x: 0, y: 0,
+          ch:    pool[Math.floor(Math.random() * pool.length)],
+          delay: Math.random() * 0.52,
+        });
+      }
+    }
+    chars.forEach(c => { c.x = c.sx; c.y = c.sy; });
+  }
+
+  function ease(t){ return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; }
+
+  function frame(now){
+    if(done) return;
+    if(!t0) t0 = now;
+    const e = now - t0;
+
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const p2 = Math.max(0, Math.min(1, (e - 2000) / 2000)); // assembly 2-4s
+    const p3 = Math.max(0, Math.min(1, (e - 4000) / 1000)); // settle   4-5s
+    const p4 = Math.max(0, Math.min(1, (e - 5200) / 1400)); // text     5.2-6.6s
+
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+
+    chars.forEach(ch => {
+      if(e < 2000){
+        /* ── PHASE 1: chaos ── */
+        const chaos = 1 - Math.min(1, e / 2000) * 0.5;
+        ch.x = ch.sx + (Math.random() - 0.5) * 60 * chaos;
+        ch.y = ch.sy + (Math.random() - 0.5) * 60 * chaos;
+        ctx.globalAlpha = Math.random() * 0.55 + 0.1;
+        ctx.font        = `${Math.floor(9 + Math.random() * 8)}px monospace`;
+        ctx.fillStyle   = Math.random() > 0.75 ? '#fff' : '#999';
+
+      } else {
+        /* ── PHASE 2-3: magnetic assembly ── */
+        const ct = Math.max(0, (p2 - ch.delay) / Math.max(0.01, 1 - ch.delay));
+        const ep = ease(Math.min(1, ct));
+        ch.x = ch.sx + (ch.tx - ch.sx) * ep;
+        ch.y = ch.sy + (ch.ty - ch.sy) * ep;
+
+        /* in phase 3 skull pattern reveals based on brightness */
+        let targetAlpha;
+        if     (ch.bri > 0.65) targetAlpha = 0.70 + ch.bri * 0.25; // inside skull
+        else if(ch.bri < 0.18) targetAlpha = 0.04;                  // eyes/nose holes
+        else                   targetAlpha = 0.10 + ch.bri * 0.25;  // background/edge
+
+        const alpha = ep * 0.45 + p3 * (targetAlpha - ep * 0.45);
+        ctx.globalAlpha = Math.max(0.02, alpha);
+        ctx.font        = '13px monospace';
+
+        if     (ch.bri > 0.65) ctx.fillStyle = '#e8e8e8';
+        else if(ch.bri < 0.18) ctx.fillStyle = '#333';
+        else                   ctx.fillStyle = '#777';
+
+        /* random glitch flips when settled */
+        if(ep > 0.95 && Math.random() > 0.997)
+          ch.ch = ch.pool[Math.floor(Math.random() * ch.pool.length)];
+      }
+
+      ctx.fillText(ch.ch, ch.x, ch.y);
+    });
+
+    /* ── scanlines ── */
+    ctx.globalAlpha = 0.07;
+    ctx.fillStyle   = '#000';
+    for(let y = 0; y < canvas.height; y += 4) ctx.fillRect(0, y, canvas.width, 2);
+
+    /* ── PHASE 4: fsociety text ── */
+    if(e > 5200){
+      const sz = Math.max(26, Math.min(78, canvas.width / 11));
+      ctx.globalAlpha   = p4;
+      ctx.fillStyle     = '#ffffff';
+      ctx.font          = `bold ${sz}px "Press Start 2P", monospace`;
+      ctx.textAlign     = 'center';
+      ctx.textBaseline  = 'middle';
+      ctx.letterSpacing = '0.05em';
+      ctx.fillText('fsociety', canvas.width / 2, canvas.height * 0.925);
+      ctx.letterSpacing = '0px';
+    }
+
+    ctx.globalAlpha = 1;
+
+    if(e > 8400 && !skipped){
+      skipped = done = true;
+      endIntro();
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  build();
+  addEventListener('resize', () => { resize(); build(); t0 = null; });
+  requestAnimationFrame(frame);
+
+  window._skipIntro = () => { if(!done){ done = skipped = true; endIntro(); } };
+})();
+
+function endIntro(){
+  const intro = document.getElementById('intro');
+  intro.classList.add('out');
+  setTimeout(()=>{
+    intro.style.display = 'none';
+    document.getElementById('main').classList.add('vis');
+    startTerminal();
+  }, 1200);
+}
+document.getElementById('intro').addEventListener('click', () => {
+  if(window._skipIntro) window._skipIntro();
+});
+
+/* ═══════════════════════════════════════
+   MAIN TERMINAL TYPEWRITER
+═══════════════════════════════════════ */
+const TLINES=[
+  {t:'cmd',s:'ssh -i ~/.ssh/id_rsa root@fsociety.onion'},
+  {t:'out',s:'Warning: Permanently added \'fsociety.onion\' to known hosts.'},
+  {t:'out',s:'Connection established. 7-hop TOR circuit active.'},
+  {t:'cmd',s:'uname -a'},
+  {t:'out',s:'Linux darknode 6.1.2-fsoc #1 SMP PREEMPT x86_64 GNU/Linux'},
+  {t:'cmd',s:'cat /proc/net/status'},
+  {t:'inf',s:'[ENCRYPTED] All traffic routed via onion proxy'},
+  {t:'inf',s:'[OK]        Zero-knowledge node mesh: active'},
+  {t:'inf',s:'[OK]        Kill-switch: armed'},
+  {t:'cmd',s:'ls -la /root/ops/'},
+  {t:'out',s:'drwx------ 2 root root 4096 2026-05-09 00:00 .'},
+  {t:'out',s:'-rw-r--r-- 1 root root  833 2026-05-09 00:01 payload.bin'},
+  {t:'out',s:'-rwxr-xr-x 1 root root 1337 2026-05-09 00:01 inject.sh'},
+  {t:'cmd',s:'_'},
+];
+
+function startTerminal(){
+  const tb=document.getElementById('tb');
+  tb.innerHTML='';
+  let li=0,ci=0,cel=null;
+  function next(){
+    if(li>=TLINES.length-1){
+      const el=document.createElement('span');
+      el.innerHTML='<span class="pr">root@fsociety:~$ </span><span class="cur-bl"></span>';
+      tb.appendChild(el); return;
+    }
+    const d=TLINES[li];
+    if(ci===0){
+      cel=document.createElement('span');
+      cel.style.display='block';
+      if(d.t==='cmd') cel.innerHTML='<span class="pr">root@fsociety:~$ </span><span class="cm"></span>';
+      else if(d.t==='inf') cel.innerHTML='<span class="inf"></span>';
+      else cel.innerHTML='<span class="out"></span>';
+      tb.appendChild(cel);
+      tb.scrollTop=tb.scrollHeight;
+    }
+    const tgt=cel.querySelector('.cm,.out,.inf');
+    if(ci<d.s.length){
+      tgt.textContent+=d.s[ci]; ci++;
+      setTimeout(next,d.t==='cmd'?55:18);
+    } else {
+      li++; ci=0;
+      setTimeout(next,d.t==='cmd'?280:120);
+    }
+  }
+  next();
+}
+
+/* ═══════════════════════════════════════
+   HACK BUTTON + HACK TERMINAL
+═══════════════════════════════════════ */
+function startHack(){
+  const btn=document.getElementById('hackBtn');
+  if(btn.disabled) return;
+  btn.disabled=true;
+  const steps=['CONNECTING...','BYPASSING FIREWALL...','INJECTING PAYLOAD...','ESCALATING PRIVILEGES...','ROOT ACCESS GRANTED'];
+  let i=0;
+  const iv=setInterval(()=>{
+    btn.textContent='[ '+steps[i]+' ]';
+    triggerBigGlitch();
+    i++;
+    if(i>=steps.length){
+      clearInterval(iv);
+      setTimeout(()=>{
+        btn.textContent='[ TERMINAL ACTIVE ]';
+        openHackTerm();
+      },600);
+    }
+  },500);
+}
+
+let hackTermOpen = false;
+
+function openHackTerm(){
+  const ht = document.getElementById('hack-term');
+  ht.classList.add('show');
+  ht.scrollIntoView({behavior:'smooth', block:'center'});
+  hackTermOpen = true;
+  document.addEventListener('keydown', onAnyKey);
+}
+
+/* ── каждое нажатие клавиши → 3 строки кода ── */
+function onAnyKey(e){
+  // игнорируем чистые модификаторы и системные комбинации
+  if(['Control','Alt','Meta','Shift','CapsLock','Tab','Escape'].includes(e.key)) return;
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+
+  // скрываем hint при первом нажатии
+  const hint = document.getElementById('htHint');
+  if(hint) hint.style.display = 'none';
+
+  addCodeLines(3);
+}
+
+/* ── code flood ── */
+let floodIv = null;
+function startCodeFlood(){
+  floodIv = setInterval(() => {}, 9999); // placeholder, flood через клавиши
+}
+
+const CODE_POOL=[
+  ()=>`[0x${rh(8)}] memcpy(buf+${ri(0,512)}, src, ${ri(64,1024)});`,
+  ()=>`PACKET >> ${rip()} >> seq:${ri(1000,9999)} ack:${ri(1000,9999)} len:${ri(40,1500)}`,
+  ()=>`sqlite3_exec(db, "SELECT * FROM users WHERE id=${ri(1,9999)}", ...);`,
+  ()=>`[INJECT] XSS payload delivered to endpoint /api/v${ri(1,4)}/user`,
+  ()=>`fork() = ${ri(1000,9999)} — child spawned`,
+  ()=>`sys_call[${ri(0,400)}]: ${['read','write','open','mmap','ioctl','clone'][ri(0,5)]}(${ri(0,255)})`,
+  ()=>`stack smash detected at 0x${rh(12)} — overwriting return addr`,
+  ()=>`ARP spoof: ${rip()} -> ${rmac()} [${ri(0,1000)}ms]`,
+  ()=>`ROP chain: ${Array(ri(3,6)).fill(0).map(()=>'0x'+rh(8)).join(' -> ')}`,
+  ()=>`[KERNEL] page fault at 0x${rh(12)}, rip:0x${rh(12)}`,
+  ()=>`curl -s -X POST https://${rip()}/api --data '{"cmd":"${['id','whoami','ls -la','cat /etc/shadow'][ri(0,3)]}"}'`,
+  ()=>`[NET] TCP SYN flood: ${ri(1,9)}k pps -> ${rip()}:${ri(80,65535)}`,
+  ()=>`JWT forged: alg:none sub:"admin" exp:${Date.now()+ri(1000,9999)}`,
+  ()=>`gdb> x/16xb 0x${rh(12)}: ${Array(16).fill(0).map(()=>'0x'+rh(2)).join(' ')}`,
+  ()=>`[SQL] 1' OR '1'='1 -- injected -> ${ri(100,9999)} rows exposed`,
+  ()=>`/proc/${ri(100,9999)}/mem -> SIGKILL`,
+  ()=>`nmap -sS -O ${rip()} -- port ${ri(1,65535)}/tcp ${['open','filtered','closed'][ri(0,2)]}`,
+  ()=>`HEAP: allocated 0x${rh(6)} bytes at 0x${rh(10)}`,
+  ()=>`ENV: PATH="/bin:/usr/bin:/tmp/.hidden:${'/x'.repeat(ri(2,5))}"`,
+  ()=>`[CRYPTO] ECDH key exchange: 0x${rh(32)}`,
+  ()=>`bash -i >& /dev/tcp/${rip()}/${ri(1024,9999)} 0>&1`,
+  ()=>`python3 -c "import os;os.system('${['id','whoami','hostname'][ri(0,3)]}')"`,
+  ()=>`[EVADE] hooking sys_read — hiding ${ri(1,20)} fds from lsof`,
+  ()=>`chmod 4755 /tmp/.${['x','sh','bin'][ri(0,2)]} — SUID set`,
+  ()=>`dd if=/dev/urandom of=/dev/sda bs=512 seek=${ri(0,9999)} count=1`,
+];
+
+function addCodeLines(n){
+  const body=document.getElementById('htBody');
+  for(let i=0;i<n;i++){
+    const el=document.createElement('span');
+    el.className='code-line';
+    const fn=CODE_POOL[ri(0,CODE_POOL.length)];
+    const txt=fn();
+    const col=['#00ff41','rgba(0,255,65,.55)','#ff003c','#00e5ff'][ri(0,4)];
+    el.style.color=col;
+    el.textContent=txt;
+    body.appendChild(el);
+  }
+  body.scrollTop=body.scrollHeight;
+  // keep max lines
+  while(body.children.length>300) body.removeChild(body.firstChild);
+}
+
+
+/* ═══════════════════════════════════════
+   GLITCH FX
+═══════════════════════════════════════ */
+const gt=document.getElementById('gt');
+function triggerBigGlitch(){
+  gt.style.animation='none';
+  const phases=[
+    {tx:'skewX(15deg) scaleY(1.1)',f:'hue-rotate(180deg) blur(3px)',c:'#ff003c'},
+    {tx:'skewX(-8deg) translateX(8px)',f:'hue-rotate(270deg)',c:'#00e5ff'},
+    {tx:'scaleX(1.05) skewX(3deg)',f:'brightness(2)',c:'#fff'},
+    {tx:'none',f:'none',c:'var(--g)'},
+  ];
+  let p=0;
+  const iv=setInterval(()=>{
+    if(p>=phases.length){ clearInterval(iv); gt.style.animation='gmain 4s infinite'; return; }
+    Object.assign(gt.style,{transform:phases[p].tx,filter:phases[p].f,color:phases[p].c});
+    p++;
+  },80);
+  spawnFloaters(6);
+}
+
+/* random glitch text spawn */
+const GSTR=['0xDEAD','NULL','SIGSEGV','ERR_OVERFLOW','ROOT','&#xFFFD;','BREACH','INJECT','404','XSS','SHELL','PAYLOAD'];
+function spawnFloaters(n=3){
+  for(let i=0;i<n;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='fchar';
+      el.innerHTML=GSTR[ri(0,GSTR.length)];
+      el.style.left=ri(5,90)+'vw'; el.style.top=ri(10,85)+'vh';
+      el.style.color=['var(--r)','var(--b)','var(--g)'][ri(0,3)];
+      el.style.animationDuration=(ri(4,8)/10)+'s';
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),900);
+    },i*80);
+  }
+}
+setInterval(()=>spawnFloaters(1),2000);
+setInterval(()=>{ if(Math.random()>.7) triggerBigGlitch(); },9000);
+
+/* ═══════════════════════════════════════
+   MODALS
+═══════════════════════════════════════ */
+const MODALS={
+  manifesto:{
+    title:'// MANIFESTO //',
+    body:`We are not criminals. We are liberators.\n\nEvery bank, every government, every server farm — they run on the same exploitable OS. Vulnerabilities are not bugs. They are doors.\n\nWe opened the doors. The world walked through.\n\nWe are fsociety. We do not forgive. We do not forget. We already have your root password.`,
+    prog:false,
+  },
+  network:{
+    title:'// NETWORK MAP //',
+    body:`Active darknet nodes: 247\nOnion routing: 7-layer\nCountries: 43\nUptime: 99.97%\n\nAll nodes run zero-knowledge protocol. No logs. No traces. No faces.`,
+    prog:false,
+  },
+  encrypt:{
+    title:'// ENCRYPTION MODULE //',
+    body:`End-to-end AES-256-GCM encryption active.\nRSA-4096 key exchange. ECDH forward secrecy.\nAll comms are secured.`,
+    prog:true,
+  },
+  whoami:{
+    title:'// IDENTITY //',
+    body:`You are: nobody\nYou are: everywhere\nYou are: the signal in the noise\n\nIdentity is a construct. Anonymity is a right.\n\nYour real name: 0x00`,
+    prog:false,
+  },
+};
+
+function openModal(k){
+  const d=MODALS[k];
+  document.getElementById('mTitle').textContent=d.title;
+  document.getElementById('mBody').innerText=d.body;
+  document.getElementById('pWrap').style.display=d.prog?'block':'none';
+  document.getElementById('modalOv').classList.add('on');
+  if(d.prog){
+    setTimeout(()=>{
+      animP('pf1','pv1',94); animP('pf2','pv2',88); animP('pf3','pv3',73);
+    },300);
+  }
+}
+function animP(bid,vid,target){
+  const b=document.getElementById(bid),v=document.getElementById(vid);
+  b.style.width='0%'; let c=0;
+  const step=()=>{ if(c<target){ c+=Math.ceil(Math.random()*3); if(c>target)c=target; b.style.width=c+'%'; v.textContent=c+'%'; setTimeout(step,28); } };
+  step();
+}
+function closeModal(e){
+  if(!e||e.target===document.getElementById('modalOv')) document.getElementById('modalOv').classList.remove('on');
+}
+
+/* ═══════════════════════════════════════
+   STATUS BAR
+═══════════════════════════════════════ */
+setInterval(()=>{
+  const n=new Date();
+  document.getElementById('clk').textContent=
+    String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');
+},1000);
+setInterval(()=>document.getElementById('nd').textContent=ri(200,280),2200);
+setInterval(()=>document.getElementById('fip').textContent=rip(),3500);
+setInterval(()=>document.getElementById('ping').textContent=ri(12,80),1800);
+
+/* ═══════════════════════════════════════
+   KONAMI CODE
+═══════════════════════════════════════ */
+const KONAMI=[38,38,40,40,37,39,37,39,66,65];
+let kp=0;
+document.addEventListener('keydown',e=>{
+  if(e.keyCode===KONAMI[kp]){ kp++; if(kp===KONAMI.length){ showKonami(); kp=0; } }
+  else kp=0;
+});
+function showKonami(){
+  const f=document.getElementById('konamiFlash');
+  f.classList.add('show');
+  triggerBigGlitch();
+  f.addEventListener('click',()=>f.classList.remove('show'),{once:true});
+}
+
+/* ═══════════════════════════════════════
+   GLITCH PANEL — 10-CLICK BSOD + FULLSCREEN
+═══════════════════════════════════════ */
+let glitchCount = 0;
+const GLITCH_MAX = 10;
+
+function handleGlitchClick() {
+  // Fullscreen on every click
+  try {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(()=>{});
+    }
+  } catch(e){}
+
+  glitchCount++;
+  const remaining = GLITCH_MAX - glitchCount;
+  const badge    = document.getElementById('glitchBadge');
+  const desc     = document.getElementById('glitchDesc');
+  const prog     = document.getElementById('glitchProg');
+
+  badge.style.display = 'block';
+  badge.textContent   = '×' + glitchCount;
+  prog.style.width    = (glitchCount / GLITCH_MAX * 100) + '%';
+
+  if (remaining > 0) {
+    const warn = remaining === 1 ? '⚠ 1 MORE...' : remaining + ' more...';
+    desc.textContent = warn;
+
+    // Intensity scales with count
+    const lvl = glitchCount / GLITCH_MAX;
+    const waves = Math.ceil(lvl * 3);
+    for (let i = 0; i < waves; i++) setTimeout(triggerBigGlitch, i * 90);
+    spawnFloaters(Math.ceil(lvl * 10));
+
+    // Shake page body for last 3 clicks
+    if (glitchCount >= 8) {
+      document.body.classList.add('bsod-shaking');
+      setTimeout(() => document.body.classList.remove('bsod-shaking'), 400);
+    }
+  } else {
+    glitchCount = 0;
+    desc.textContent = 'Break the system';
+    badge.style.display = 'none';
+    prog.style.width = '0%';
+    triggerBSOD();
+  }
+}
+
+/* ── BSOD TRIGGER ── */
+function triggerBSOD() {
+  // Stop keypress handler
+  document.removeEventListener('keydown', onAnyKey);
+  hackTermOpen = false;
+
+  const bsod = document.getElementById('bsod');
+
+  // White flash → blue screen
+  document.body.style.background = '#fff';
+  setTimeout(() => { document.body.style.background = ''; }, 80);
+  setTimeout(() => {
+    bsod.style.display = 'flex';
+
+    // Progress 0 → 100% in ~5.6s
+    let pct = 0;
+    const pEl = document.getElementById('bsodPct');
+    const piv = setInterval(() => {
+      pct++;
+      if (pct > 100) { clearInterval(piv); return; }
+      pEl.textContent = pct + '% complete';
+    }, 56);
+
+    // Cycling "What failed"
+    const fails = ['fsociety.sys','hal.dll','ntoskrnl.exe','win32k.sys','reality.exe','freedom.sys','matrix.dll'];
+    let fi = 0;
+    const fiv = setInterval(() => {
+      fi = (fi + 1) % fails.length;
+      document.getElementById('bsodFailed').textContent = fails[fi];
+    }, 700);
+
+    // At 5.5s shake
+    setTimeout(() => bsod.classList.add('bsod-shaking'), 5500);
+
+    // At 6.2s disintegrate
+    setTimeout(() => {
+      clearInterval(piv); clearInterval(fiv);
+      pEl.textContent = '100% complete';
+      bsod.classList.remove('bsod-shaking');
+      startBSODDisintegration();
+    }, 6200);
+  }, 150);
+}
+
+/* ── PIXEL DISINTEGRATION ── */
+function startBSODDisintegration() {
+  const bsod    = document.getElementById('bsod');
+  const canvas  = document.getElementById('bsodCanvas');
+  const content = document.getElementById('bsodContent');
+
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  canvas.style.display = 'block';
+
+  const ctx = canvas.getContext('2d');
+
+  // Draw frozen BSOD onto offscreen canvas
+  const off = document.createElement('canvas');
+  off.width = canvas.width; off.height = canvas.height;
+  const oc = off.getContext('2d');
+
+  oc.fillStyle = '#0b48d0';
+  oc.fillRect(0, 0, off.width, off.height);
+
+  const cx2 = off.width / 2;
+  const sadSz = Math.min(off.width * 0.17, off.height * 0.21, 150);
+  oc.fillStyle = '#fff';
+  oc.font = '300 ' + sadSz + 'px Segoe UI, Arial';
+  oc.textAlign = 'center';
+  oc.fillText(':(', cx2, off.height * 0.36);
+
+  const mSz = Math.min(24, off.width * 0.022);
+  oc.font = mSz + 'px Segoe UI, Arial';
+  oc.fillText('Your PC ran into a problem and needs to restart.', cx2, off.height * 0.50);
+  oc.fillText('100% complete', cx2, off.height * 0.60);
+
+  oc.fillStyle = 'rgba(255,255,255,.55)';
+  const sSz = Math.min(16, mSz - 5);
+  oc.font = sSz + 'px Segoe UI, Arial';
+  oc.fillText('Stop code: CRITICAL_PROCESS_DIED', cx2, off.height * 0.70);
+  oc.fillText('What failed: fsociety.sys', cx2, off.height * 0.76);
+
+  content.style.visibility = 'hidden';
+
+  // Build tile grid — tiles near corners fly first, center flies last
+  const TW = 16, TH = 16;
+  const cols = Math.ceil(canvas.width / TW);
+  const rows = Math.ceil(canvas.height / TH);
+  const tiles = [];
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const nx = (c - cols/2) / (cols/2);
+      const ny = (r - rows/2) / (rows/2);
+      const dist = Math.sqrt(nx*nx + ny*ny);          // 0=center, ~1.4=corner
+      const delay = (1 - dist/1.5) * 900 + Math.random() * 250; // center delays longer
+
+      tiles.push({
+        sx: c*TW, sy: r*TH,
+        x:  c*TW, y:  r*TH,
+        vx: (Math.random() - .5) * 16,
+        vy: -(Math.random() * 7 + 1),
+        gravity: Math.random() * .55 + .35,
+        rotSpeed: (Math.random() - .5) * .22,
+        rot: 0,
+        opacity: 1,
+        delay,
+        active: false,
+      });
+    }
+  }
+
+  const t0 = performance.now();
+
+  function animate(now) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    let alive = false;
+
+    for (const t of tiles) {
+      const elapsed = now - t0 - t.delay;
+
+      if (elapsed < 0) {
+        // Still frozen in place
+        ctx.globalAlpha = 1;
+        ctx.drawImage(off, t.sx, t.sy, TW, TH, t.sx, t.sy, TW, TH);
+        alive = true;
+        continue;
+      }
+
+      if (!t.active) t.active = true;
+
+      t.vy      += t.gravity;
+      t.x       += t.vx;
+      t.y       += t.vy;
+      t.rot     += t.rotSpeed;
+      t.opacity -= .011;
+
+      if (t.opacity > 0 && t.y < canvas.height + 60) {
+        ctx.globalAlpha = Math.max(0, t.opacity);
+        ctx.save();
+        ctx.translate(t.x + TW/2, t.y + TH/2);
+        ctx.rotate(t.rot);
+        ctx.drawImage(off, t.sx, t.sy, TW, TH, -TW/2, -TH/2, TW, TH);
+        ctx.restore();
+        alive = true;
+      }
+    }
+
+    ctx.globalAlpha = 1;
+
+    if (alive) {
+      requestAnimationFrame(animate);
+    } else {
+      setTimeout(() => location.reload(), 200);
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+/* ═══════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════ */
+function ri(a,b){ return Math.floor(Math.random()*(b-a))+a; }
+function rh(n){ return Math.floor(Math.random()*Math.pow(16,n)).toString(16).padStart(n,'0'); }
+function rip(){ return Array(4).fill(0).map(()=>ri(1,255)).join('.'); }
+function rmac(){ return Array(6).fill(0).map(()=>rh(2)).join(':'); }
+</script>
+</body>
+</html>
